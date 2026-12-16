@@ -1,0 +1,555 @@
+<group name="local,soc_capstone,brute_force,credential_access,">
+
+  <rule id="100101" level="10" frequency="6" timeframe="120">
+    <if_matched_sid>60122</if_matched_sid>
+    <field name="win.eventdata.logonType" type="pcre2">^10$</field>
+    <same_field>win.eventdata.ipAddress</same_field>
+    <description>[SOC-Capstone] Windows RDP brute force attack detected from $(win.eventdata.ipAddress)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>brute_force,rdp,credential_access,</group>
+  </rule>
+
+  <rule id="100102" level="10" frequency="8" timeframe="120">
+    <if_matched_sid>60122</if_matched_sid>
+    <field name="win.eventdata.logonType" type="pcre2">^3$</field>
+    <same_field>win.eventdata.ipAddress</same_field>
+    <description>[SOC-Capstone] Windows SMB/Network logon brute force detected from $(win.eventdata.ipAddress)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>brute_force,smb,credential_access,</group>
+  </rule>
+
+  <rule id="100103" level="12" frequency="6" timeframe="180">
+    <if_matched_sid>60122</if_matched_sid>
+    <same_field>win.eventdata.ipAddress</same_field>
+    <different_field>win.eventdata.targetUserName</different_field>
+    <description>[SOC-Capstone] Windows password spraying activity detected from $(win.eventdata.ipAddress)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>brute_force,password_spray,credential_access,</group>
+  </rule>
+
+  <rule id="100104" level="10">
+    <if_group>windows_security</if_group>
+    <field name="win.system.eventID" type="pcre2">^4740$</field>
+    <description>[SOC-Capstone] Windows user account locked out due to repeated authentication failures: $(win.eventdata.targetUserName)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>brute_force,account_lockout,credential_access,</group>
+  </rule>
+
+  <rule id="100105" level="13">
+    <if_group>sysmon_event10</if_group>
+    <field name="win.eventdata.targetImage" type="pcre2">(?i)\\lsass\.exe$</field>
+    <field name="win.eventdata.grantedAccess" type="pcre2">^(0x1010|0x1410|0x1438|0x143a|0x1fffff)$</field>
+    <description>[SOC-Capstone] Suspicious LSASS memory access by $(win.eventdata.sourceImage)</description>
+    <mitre>
+      <id>T1003</id>
+    </mitre>
+    <group>credential_access,lsass_dump,</group>
+  </rule>
+
+  <rule id="100106" level="13">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\reg\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\bsave\b.*\b(sam|system|security)\b</field>
+    <description>[SOC-Capstone] SAM or SYSTEM registry hive export attempt via reg.exe</description>
+    <mitre>
+      <id>T1003</id>
+    </mitre>
+    <group>credential_access,sam_access,</group>
+  </rule>
+
+  <rule id="100107" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(ntdsutil|vssadmin)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(ifm|create\s+shadow)</field>
+    <description>[SOC-Capstone] Potential credential database extraction via $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1003</id>
+    </mitre>
+    <group>credential_access,ntds_dump,</group>
+  </rule>
+
+  <rule id="100108" level="11">
+    <if_group>windows_security</if_group>
+    <field name="win.system.eventID" type="pcre2">^4769$</field>
+    <field name="win.eventdata.ticketEncryptionType" type="pcre2">(?i)^0x17$</field>
+    <field name="win.eventdata.serviceName" type="pcre2" negate="yes">(?i)(krbtgt|\$$)</field>
+    <description>[SOC-Capstone] Possible Kerberoasting detected (RC4 TGS request) for service $(win.eventdata.serviceName)</description>
+    <mitre>
+      <id>T1558</id>
+    </mitre>
+    <group>credential_access,kerberoasting,</group>
+  </rule>
+
+  <rule id="100109" level="10" frequency="6" timeframe="120">
+    <if_matched_sid>5716</if_matched_sid>
+    <same_source_ip />
+    <description>[SOC-Capstone] Linux SSH brute force attack detected from $(srcip)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>brute_force,sshd,credential_access,</group>
+  </rule>
+
+  <rule id="100110" level="10" frequency="6" timeframe="120">
+    <if_matched_sid>5710</if_matched_sid>
+    <same_source_ip />
+    <description>[SOC-Capstone] Linux SSH non-existent user brute force detected from $(srcip)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>brute_force,sshd,credential_access,</group>
+  </rule>
+
+</group>
+<group name="local,soc_capstone,phishing,initial_access,">
+
+  <rule id="100111" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\(winword|excel|powerpnt|outlook|onenote)\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(cmd|powershell|pwsh)\.exe$</field>
+    <description>[SOC-Capstone] Microsoft Office application spawned a command shell: $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1566</id>
+    </mitre>
+    <group>phishing,initial_access,office_shell,</group>
+  </rule>
+
+  <rule id="100112" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\(winword|excel|powerpnt|outlook|msaccess)\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(mshta|wscript|cscript|rundll32|regsvr32|certutil|bitsadmin)\.exe$</field>
+    <description>[SOC-Capstone] Microsoft Office application spawned a LOLBin: $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>phishing,initial_access,office_lolbin,</group>
+  </rule>
+
+  <rule id="100113" level="11">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\(winword|excel|powerpnt|eqnedt32)\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(wmic|msdt|msiexec|schtasks)\.exe$</field>
+    <description>[SOC-Capstone] Suspicious Office macro or child utility execution: $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>phishing,initial_access,macro_execution,</group>
+  </rule>
+
+  <rule id="100114" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\mshta\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(https?:|\.hta\b|\\(Temp|AppData|Downloads)\\)</field>
+    <description>[SOC-Capstone] Suspicious HTA execution via mshta.exe</description>
+    <mitre>
+      <id>T1218</id>
+    </mitre>
+    <group>phishing,initial_access,hta_execution,</group>
+  </rule>
+
+  <rule id="100115" level="10">
+    <if_group>sysmon_event11</if_group>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\(Downloads|Temp|AppData)\\.*\.(iso|img|vhd|vhdx)$</field>
+    <description>[SOC-Capstone] Container image file created in user download or temp path: $(win.eventdata.targetFilename)</description>
+    <mitre>
+      <id>T1566</id>
+    </mitre>
+    <group>phishing,initial_access,iso_delivery,</group>
+  </rule>
+
+  <rule id="100116" level="11">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\explorer\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(powershell|pwsh|cmd|mshta|wscript|cscript)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(-w\s+hidden|-windowstyle\s+hidden|-enc\b|https?:|\.lnk\b)</field>
+    <description>[SOC-Capstone] Suspicious script execution via Explorer (potential malicious LNK): $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>phishing,initial_access,lnk_execution,</group>
+  </rule>
+
+  <rule id="100117" level="11">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\(chrome|msedge|firefox|brave|opera)\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(cmd|powershell|pwsh|wscript|cscript|mshta)\.exe$</field>
+    <description>[SOC-Capstone] Web browser spawned a command or script interpreter: $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>phishing,initial_access,browser_spawn,</group>
+  </rule>
+
+  <rule id="100118" level="10">
+    <if_group>sysmon_event11</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(chrome|msedge|firefox|outlook|winword|excel)\.exe$</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\(Temp|AppData|Downloads)\\.*\.(vbs|vbe|js|jse|hta|ps1|bat|cmd|scr)$</field>
+    <description>[SOC-Capstone] Browser or Office app dropped a script payload in user directory: $(win.eventdata.targetFilename)</description>
+    <mitre>
+      <id>T1566</id>
+    </mitre>
+    <group>phishing,initial_access,suspicious_download,</group>
+  </rule>
+
+  <rule id="100119" level="11">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(wscript|cscript)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\\(Temp|AppData|Downloads|Public)\\.*\.(vbs|vbe|js|jse|wsf)</field>
+    <description>[SOC-Capstone] Windows Script Host executing script from Temp or AppData</description>
+    <mitre>
+      <id>T1059</id>
+    </mitre>
+    <group>phishing,initial_access,script_execution,</group>
+  </rule>
+
+  <rule id="100120" level="9">
+    <if_group>sysmon_event15</if_group>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\.(iso|img|hta|lnk|vbs|js|ps1):Zone\.Identifier$</field>
+    <description>[SOC-Capstone] High-risk file downloaded from the internet (Mark-of-the-Web): $(win.eventdata.targetFilename)</description>
+    <mitre>
+      <id>T1566</id>
+    </mitre>
+    <group>phishing,initial_access,motw_download,</group>
+  </rule>
+
+</group>
+
+<group name="local,soc_capstone,malware,persistence,defense_evasion,">
+
+  <rule id="100121" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(powershell|pwsh)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(-(e|ec|en|enc|encodedcommand)\s+[A-Za-z0-9+/=]{20,}|FromBase64String|Invoke-Expression|\biex\b)</field>
+    <description>[SOC-Capstone] Encoded or obfuscated PowerShell execution detected</description>
+    <mitre>
+      <id>T1059</id>
+    </mitre>
+    <group>malware,defense_evasion,powershell,</group>
+  </rule>
+
+  <rule id="100122" level="11">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\certutil\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(-urlcache|-split|-decode|-decodehex|https?:)</field>
+    <description>[SOC-Capstone] Suspicious certutil.exe usage for download or decoding</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+    <group>malware,defense_evasion,lolbin,</group>
+  </rule>
+
+  <rule id="100123" level="11">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\rundll32\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(javascript:|https?:|comsvcs\.dll|\\(Temp|AppData|Public)\\)</field>
+    <description>[SOC-Capstone] Suspicious rundll32.exe proxy execution detected</description>
+    <mitre>
+      <id>T1218</id>
+    </mitre>
+    <group>malware,defense_evasion,lolbin,</group>
+  </rule>
+
+  <rule id="100124" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\regsvr32\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(/i:https?:|scrobj\.dll)</field>
+    <description>[SOC-Capstone] Suspicious regsvr32.exe scriptlet execution detected</description>
+    <mitre>
+      <id>T1218</id>
+    </mitre>
+    <group>malware,defense_evasion,lolbin,</group>
+  </rule>
+
+  <rule id="100125" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\mshta\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(vbscript:|javascript:|about:)</field>
+    <description>[SOC-Capstone] Inline script execution via mshta.exe detected</description>
+    <mitre>
+      <id>T1218</id>
+    </mitre>
+    <group>malware,defense_evasion,lolbin,</group>
+  </rule>
+
+  <rule id="100126" level="11">
+    <if_group>sysmon_event13</if_group>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)\\Software\\Microsoft\\Windows\\CurrentVersion\\Run(Once|OnceEx)?\\</field>
+    <description>[SOC-Capstone] Registry Run key persistence modification: $(win.eventdata.targetObject)</description>
+    <mitre>
+      <id>T1547</id>
+    </mitre>
+    <group>malware,persistence,registry_run,</group>
+  </rule>
+
+  <rule id="100127" level="10">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\schtasks\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)/create\b</field>
+    <description>[SOC-Capstone] Scheduled task creation via schtasks.exe detected</description>
+    <mitre>
+      <id>T1053</id>
+    </mitre>
+    <group>malware,persistence,scheduled_task,</group>
+  </rule>
+
+  <rule id="100128" level="13">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(powershell|pwsh)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(Set-MpPreference|Add-MpPreference).*(DisableRealtimeMonitoring|ExclusionPath|ExclusionProcess|DisableBehaviorMonitoring)</field>
+    <description>[SOC-Capstone] Windows Defender tampering attempt via PowerShell</description>
+    <mitre>
+      <id>T1562</id>
+    </mitre>
+    <group>malware,defense_evasion,defender_tampering,</group>
+  </rule>
+
+  <rule id="100129" level="13">
+    <if_group>sysmon_event13</if_group>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)\\Windows Defender\\(Real-Time Protection|Exclusions)\\|DisableAntiSpyware$</field>
+    <description>[SOC-Capstone] Windows Defender registry configuration tampering: $(win.eventdata.targetObject)</description>
+    <mitre>
+      <id>T1562</id>
+    </mitre>
+    <group>malware,defense_evasion,defender_tampering,</group>
+  </rule>
+
+  <rule id="100130" level="14">
+    <if_group>windows_security</if_group>
+    <field name="win.system.eventID" type="pcre2">^1102$</field>
+    <description>[SOC-Capstone] Windows Security Event Log was cleared by $(win.eventdata.subjectUserName)</description>
+    <mitre>
+      <id>T1070</id>
+    </mitre>
+    <group>malware,defense_evasion,log_clearing,</group>
+  </rule>
+
+</group>
+<group name="local,soc_capstone,exfiltration,c2,network_attack,">
+
+  <rule id="100131" level="10">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(7z|7za|rar|tar)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(\b-p\S+|\b(a|cf|czf)\b.*\\(Users|Documents|Desktop|Finance|HR|Backup|Secrets)\\)</field>
+    <description>[SOC-Capstone] Sensitive directory archived using $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1560</id>
+    </mitre>
+    <group>exfiltration,data_archiving,</group>
+  </rule>
+
+  <rule id="100132" level="10">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(powershell|pwsh)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)Compress-Archive.*\\(Users|Documents|Desktop|Temp|Public)\\</field>
+    <description>[SOC-Capstone] PowerShell Compress-Archive staging sensitive files</description>
+    <mitre>
+      <id>T1560</id>
+    </mitre>
+    <group>exfiltration,data_archiving,</group>
+  </rule>
+
+  <rule id="100133" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\rclone\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\b(copy|sync|move|mega|s3|drive|ftp|sftp)\b</field>
+    <description>[SOC-Capstone] Potential cloud data exfiltration via rclone.exe</description>
+    <mitre>
+      <id>T1567</id>
+    </mitre>
+    <group>exfiltration,staging_tool,</group>
+  </rule>
+
+  <rule id="100134" level="11">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(curl|bitsadmin)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(-T\b|--upload-file|-F\b|--data-binary|/transfer\b|/upload\b|/addfile\b)</field>
+    <description>[SOC-Capstone] Suspicious file transfer or staging via $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1048</id>
+    </mitre>
+    <group>exfiltration,staging_tool,</group>
+  </rule>
+
+  <rule id="100135" level="11">
+    <if_group>sysmon_event_22</if_group>
+    <field name="win.eventdata.queryName" type="pcre2">(?i)^([a-z0-9_-]{35,}\.|([a-z0-9_-]+\.){6,})</field>
+    <description>[SOC-Capstone] Potential DNS tunneling pattern detected in query: $(win.eventdata.queryName)</description>
+    <mitre>
+      <id>T1071</id>
+    </mitre>
+    <group>c2,exfiltration,dns_tunneling,</group>
+  </rule>
+
+  <rule id="100136" level="11">
+    <if_group>sysmon_event3</if_group>
+    <field name="win.eventdata.initiated" type="pcre2">(?i)^true$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(powershell|pwsh|cmd|wscript|cscript|mshta|rundll32|regsvr32|certutil)\.exe$</field>
+    <field name="win.eventdata.destinationIp" type="pcre2" negate="yes">^(10\.|127\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[0-1])\.|::1|fe80:)</field>
+    <description>[SOC-Capstone] Outbound external connection from LOLBin or script interpreter: $(win.eventdata.image) to $(win.eventdata.destinationIp)</description>
+    <mitre>
+      <id>T1071</id>
+    </mitre>
+    <group>c2,network_attack,suspicious_outbound,</group>
+  </rule>
+
+  <rule id="100137" level="12">
+    <if_group>sysmon_event3</if_group>
+    <field name="win.eventdata.initiated" type="pcre2">(?i)^true$</field>
+    <field name="win.eventdata.destinationPort" type="pcre2">^(4444|4445|5555|6666|8443|9001|1337|31337)$</field>
+    <description>[SOC-Capstone] Outbound connection to common C2 or reverse shell port $(win.eventdata.destinationPort) by $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1571</id>
+    </mitre>
+    <group>c2,network_attack,c2_port,</group>
+  </rule>
+
+  <rule id="100138" level="10">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(nmap|masscan|rustscan|nc|ncat|powershell|pwsh)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(-sS|-sT|-sU|-p\s+\d+-\d+|-zv\b|Test-NetConnection.*-Port|Net\.Sockets\.TcpClient)</field>
+    <description>[SOC-Capstone] Network port scanning activity detected via $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>network_attack,port_scan,discovery,</group>
+  </rule>
+
+  <rule id="100139" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(psexec|psexec64|psexesvc)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(\\\\[^\\]+|-accepteula|-s\b|psexesvc)</field>
+    <description>[SOC-Capstone] Lateral movement or remote execution via PsExec detected</description>
+    <mitre>
+      <id>T1570</id>
+    </mitre>
+    <group>lateral_movement,network_attack,psexec,</group>
+  </rule>
+
+  <rule id="100140" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(wmic|powershell|pwsh)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(/node:\S+.*process\s+call\s+create|Invoke-(Wmi|Cim)Method.*-ComputerName)</field>
+    <description>[SOC-Capstone] Remote command execution via WMI lateral movement detected</description>
+    <mitre>
+      <id>T1047</id>
+    </mitre>
+    <group>lateral_movement,network_attack,wmi,</group>
+  </rule>
+
+</group>
+
+<group name="local,soc_capstone,web_attack,linux_attack,">
+
+  <rule id="100141" level="11">
+    <if_sid>31100</if_sid>
+    <match type="pcre2">(?i)(union(\+|%20|\s)+select|(\+|%20|\s)or(\+|%20|\s)1=1|information_schema|sleep\(|benchmark\()</match>
+    <description>[SOC-Capstone] Potential SQL Injection (SQLi) attempt detected from $(srcip)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>web_attack,sqli,initial_access,</group>
+  </rule>
+
+  <rule id="100142" level="10">
+    <if_sid>31100</if_sid>
+    <match type="pcre2">(?i)(&lt;script|%3cscript|javascript:|onerror=|onload=|alert\()</match>
+    <description>[SOC-Capstone] Potential Cross-Site Scripting (XSS) attempt detected from $(srcip)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>web_attack,xss,initial_access,</group>
+  </rule>
+
+  <rule id="100143" level="11">
+    <if_sid>31100</if_sid>
+    <match type="pcre2">(?i)(\.\./|\.\.\\|%2e%2e%2f|%2e%2e/).*(etc/passwd|etc/shadow|win\.ini|boot\.ini)</match>
+    <description>[SOC-Capstone] Directory traversal / local file inclusion attempt detected from $(srcip)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>web_attack,directory_traversal,initial_access,</group>
+  </rule>
+
+  <rule id="100144" level="13">
+    <if_sid>31100</if_sid>
+    <match type="pcre2">(?i)\.(php|jsp|asp|aspx)\?.*(cmd|exec|command|shell|system)=</match>
+    <description>[SOC-Capstone] Potential Web Shell command execution detected from $(srcip)</description>
+    <mitre>
+      <id>T1505</id>
+    </mitre>
+    <group>web_attack,webshell,persistence,</group>
+  </rule>
+
+  <rule id="100145" level="13">
+    <if_group>audit</if_group>
+    <field name="audit.uid" type="pcre2">^33$</field>
+    <field name="audit.exe" type="pcre2">/(sh|bash|dash|nc|ncat|python|python3|perl|curl|wget)$</field>
+    <description>[SOC-Capstone] Web server user (www-data) spawned a shell or utility: $(audit.exe)</description>
+    <mitre>
+      <id>T1505</id>
+    </mitre>
+    <group>web_attack,webshell,linux_attack,</group>
+  </rule>
+
+  <rule id="100146" level="14">
+    <if_group>audit</if_group>
+    <match type="pcre2">(?i)(/dev/(tcp|udp)/|bash\s+-i)</match>
+    <description>[SOC-Capstone] Potential Bash interactive reverse shell command detected</description>
+    <mitre>
+      <id>T1059</id>
+    </mitre>
+    <group>linux_attack,reverse_shell,execution,</group>
+  </rule>
+
+  <rule id="100147" level="13">
+    <if_group>audit</if_group>
+    <field name="audit.exe" type="pcre2">/(nc|ncat|netcat|socat)$</field>
+    <match type="pcre2">(?i)(-e\s+/bin/|exec:|mkfifo)</match>
+    <description>[SOC-Capstone] Potential Netcat or Socat reverse shell execution detected via $(audit.exe)</description>
+    <mitre>
+      <id>T1059</id>
+    </mitre>
+    <group>linux_attack,reverse_shell,execution,</group>
+  </rule>
+
+  <rule id="100148" level="13">
+    <if_group>audit</if_group>
+    <field name="audit.exe" type="pcre2">/(python|python3|perl|php)$</field>
+    <match type="pcre2">(?i)(pty\.spawn|subprocess|fsockopen|socket\.socket)</match>
+    <description>[SOC-Capstone] Potential script-based reverse shell execution detected via $(audit.exe)</description>
+    <mitre>
+      <id>T1059</id>
+    </mitre>
+    <group>linux_attack,reverse_shell,execution,</group>
+  </rule>
+
+  <rule id="100149" level="12">
+    <if_sid>5402</if_sid>
+    <match type="pcre2">(?i)COMMAND=.*(/bin/(ba)?sh|python3?|perl|awk|find|vim|nmap|chmod\s+\+s)</match>
+    <description>[SOC-Capstone] High-risk sudo privilege escalation command executed by $(dstuser)</description>
+    <mitre>
+      <id>T1548</id>
+    </mitre>
+    <group>linux_attack,privilege_escalation,sudo_abuse,</group>
+  </rule>
+
+  <rule id="100150" level="12">
+    <if_group>audit</if_group>
+    <field name="audit.exe" type="pcre2">/chmod$</field>
+    <match type="pcre2">(\+s|u\+s|g\+s|\b[246][0-7]{3}\b)</match>
+    <description>[SOC-Capstone] SUID or SGID bit set on Linux file via chmod</description>
+    <mitre>
+      <id>T1548</id>
+    </mitre>
+    <group>linux_attack,privilege_escalation,suid_abuse,</group>
+  </rule>
+
+</group>
